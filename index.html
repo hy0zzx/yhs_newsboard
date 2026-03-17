@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refined AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+/* ══════════════════════════════
+   TOKENS
+══════════════════════════════ */
+:root {
+  --bg:        #F9FAFB;
+  --white:     #FFFFFF;
+  --border:    #E5E7EB;
+  --text:      #111827;
+  --sub:       #374151;
+  --muted:     #6B7280;
+  --light:     #9CA3AF;
+  --accent:    #2563EB;
+  --accent-bg: #EFF6FF;
+  --accent-md: #BFDBFE;
+  --green:     #10B981;
+  --r:         12px;
+  --sw:        200px;
+  --rw:        220px;
+  --ui:        'Instrument Sans', -apple-system, sans-serif;
+  --body:      'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--body);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ══════════════════════════════
+   SKELETON
+══════════════════════════════ */
+@keyframes shimmer {
+  from { background-position: -500px 0; }
+  to   { background-position:  500px 0; }
+}
+.sk {
+  background: linear-gradient(90deg,#f0f0f0 25%,#e6e6e6 50%,#f0f0f0 75%);
+  background-size: 500px 100%;
+  animation: shimmer 1.3s infinite linear;
+  border-radius: 6px;
+}
+.sk-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px 24px; margin-bottom: 10px;
+}
+
+/* ══════════════════════════════
+   LEFT SIDEBAR
+══════════════════════════════ */
+.sidebar {
+  width: var(--sw);
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* 로고 */
+.logo {
+  display: flex; align-items: center; gap: 9px;
+  padding: 20px 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg,#2563EB,#7C3AED);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.logo-icon svg { width: 15px; height: 15px; }
+.logo-name { font-family: var(--ui); font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.logo-sub  { font-size: 9.5px; color: var(--muted); }
+
+/* Latest Update 버튼 */
+.update-wrap { padding: 14px 14px 0; }
+
+.update-btn {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 13px;
+  cursor: pointer; text-align: left;
+  transition: border-color .2s, box-shadow .2s;
+}
+.update-btn:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(37,99,235,.09); }
+.update-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.update-top {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.update-label {
+  font-family: var(--ui); font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .7px;
+  color: var(--accent); display: flex; align-items: center; gap: 5px;
+}
+.u-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green); flex-shrink: 0;
+}
+.u-dot.spin { background: #F59E0B; animation: blink .8s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.refresh-ico { color: var(--light); display: flex; align-items: center; }
+.update-btn.spinning .refresh-ico svg { animation: rotate .7s linear infinite; }
+@keyframes rotate { to { transform: rotate(360deg); } }
+
+.u-time-lbl { font-family: var(--ui); font-size: 9.5px; color: var(--muted); display: block; margin-bottom: 2px; }
+.u-time-val { font-family: var(--ui); font-size: 13px; font-weight: 600; color: var(--text); display: block; }
+.u-msg { font-family: var(--ui); font-size: 10px; color: var(--muted); margin-top: 5px; min-height: 13px; line-height: 1.4; }
+
+/* Hot Topics */
+.hot-wrap { padding: 18px 14px; flex: 1; overflow-y: auto; }
+.hot-wrap::-webkit-scrollbar { display:none; }
+.section-lbl {
+  font-family: var(--ui); font-size: 9.5px; font-weight: 700;
+  letter-spacing: .9px; text-transform: uppercase;
+  color: var(--light); margin-bottom: 10px;
+}
+.hot-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: 9px; cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s, border-color .15s;
+  margin-bottom: 2px; user-select: none;
+}
+.hot-item:hover { background: var(--bg); }
+.hot-item.on { background: var(--accent-bg); border-color: var(--accent-md); }
+.hot-left { display: flex; align-items: center; gap: 5px; }
+.hot-hash { font-family: var(--ui); font-size: 11.5px; color: var(--light); font-weight: 500; }
+.hot-name { font-family: var(--ui); font-size: 12px; font-weight: 500; color: var(--text); }
+.hot-item.on .hot-name { color: var(--accent); font-weight: 600; }
+.hot-cnt {
+  font-family: var(--ui); font-size: 10px; font-weight: 600;
+  background: var(--bg); color: var(--muted);
+  padding: 1px 6px; border-radius: 10px; min-width: 22px; text-align: center;
+}
+.hot-item.on .hot-cnt { background: var(--accent-bg); color: var(--accent); }
+.hot-empty { font-size: 11.5px; color: var(--light); font-family: var(--ui); padding: 4px 2px; }
+.tag-clear {
+  font-family: var(--ui); font-size: 11px; font-weight: 500;
+  color: var(--accent); background: none; border: none;
+  cursor: pointer; padding: 6px 10px; border-radius: 8px;
+  width: 100%; text-align: left; margin-top: 4px;
+  transition: background .15s;
+}
+.tag-clear:hover { background: var(--accent-bg); }
+
+/* AI Insight */
+.insight-wrap { padding: 0 14px 18px; }
+.insight-card {
+  background: var(--bg); border-radius: var(--r);
+  padding: 13px; border: 1px solid var(--border);
+}
+.ins-head { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
+.ins-dot  { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.ins-lbl  { font-family: var(--ui); font-size: 9.5px; font-weight: 700; color: var(--accent); letter-spacing: .3px; }
+.ins-q    { font-size: 11.5px; line-height: 1.6; color: var(--sub); font-style: italic; margin-bottom: 10px; }
+.ins-auth { display: flex; align-items: center; gap: 7px; }
+.ins-av {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(135deg,#6366F1,#8B5CF6);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #fff;
+  font-family: var(--ui); flex-shrink: 0;
+}
+.ins-name { font-size: 10.5px; font-weight: 600; color: var(--text); font-family: var(--ui); }
+.ins-role { font-size: 9.5px; color: var(--muted); }
+
+/* ══════════════════════════════
+   MAIN
+══════════════════════════════ */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+/* TOPBAR */
+.topbar {
+  height: 52px; background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 12px;
+  flex-shrink: 0;
+}
+.search-wrap {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 9px; padding: 6px 13px;
+  flex: 1; max-width: 340px;
+  transition: border-color .2s;
+}
+.search-wrap:focus-within { border-color: var(--accent); }
+.search-wrap input {
+  border: none; background: none; outline: none;
+  font-size: 13px; color: var(--text);
+  font-family: var(--body); width: 100%;
+}
+.search-wrap input::placeholder { color: var(--light); }
+
+.topbar-logo {
+  margin-left: auto;
+  font-family: var(--ui); font-size: 15px; font-weight: 700;
+  color: var(--text); letter-spacing: -.3px;
+}
+
+/* CONTENT */
+.content { flex:1; overflow-y:auto; padding: 28px 28px 40px; }
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.feed-hd { margin-bottom: 20px; }
+.feed-title {
+  font-family: var(--ui); font-size: 24px; font-weight: 700;
+  letter-spacing: -.5px; color: var(--text); margin-bottom: 5px;
+}
+.feed-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* 카테고리 탭 */
+.cat-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.cat-tab {
+  font-family: var(--ui); font-size: 12px; font-weight: 500;
+  padding: 5px 14px; border-radius: 20px;
+  border: 1.5px solid var(--border); background: var(--white);
+  color: var(--muted); cursor: pointer;
+  transition: all .15s; user-select: none; white-space: nowrap;
+}
+.cat-tab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.cat-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* status */
+.status-bar {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--light); margin-bottom: 14px;
+  font-family: var(--ui);
+}
+.s-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); flex-shrink: 0;
+  animation: blink 1.2s ease-in-out infinite;
+}
+.s-dot.idle  { background: var(--green); animation: none; }
+.s-dot.warn  { background: #F59E0B; animation: none; }
+.s-dot.err   { background: #EF4444; animation: none; }
+
+/* ══════════════════════════════
+   NEWS CARD
+══════════════════════════════ */
+.card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px 24px; margin-bottom: 10px;
+  cursor: pointer; opacity: 0;
+  animation: up .35s ease forwards;
+  transition: box-shadow .2s, border-color .2s;
+}
+.card:hover { box-shadow: 0 3px 18px rgba(0,0,0,.06); border-color: #D1D5DB; }
+@keyframes up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* 카테고리 배지 + 날짜 */
+.card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.c-badge {
+  font-family: var(--ui); font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .4px;
+  padding: 3px 9px; border-radius: 20px;
+  background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-md);
+}
+.c-svc  { background:#DBEAFE; color:#1D4ED8; border-color:#BFDBFE; }
+.c-ux   { background:#FCE7F3; color:#9D174D; border-color:#FBCFE8; }
+.c-fut  { background:#EDE9FE; color:#5B21B6; border-color:#DDD6FE; }
+.c-hnd  { background:#D1FAE5; color:#065F46; border-color:#A7F3D0; }
+.c-ind  { background:#FEF3C7; color:#92400E; border-color:#FDE68A; }
+
+.c-date { font-family: var(--ui); font-size: 11px; color: var(--light); }
+
+/* 제목 */
+.c-title {
+  font-family: var(--ui); font-size: 18px; font-weight: 700;
+  line-height: 1.38; letter-spacing: -.35px; color: var(--text);
+  margin-bottom: 10px;
+}
+
+/* 태그 칩 (최대 5개) */
+.c-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom: 12px; }
+.c-chip {
+  font-family: var(--ui); font-size: 10.5px; font-weight: 500;
+  padding: 2px 9px; border-radius: 20px;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  transition: all .15s;
+}
+.card:hover .c-chip { border-color: #D1D5DB; }
+
+/* 요약 (line-clamp 3) */
+.c-desc {
+  font-size: 13.5px; line-height: 1.75; color: var(--sub);
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 빈 상태 / 에러 */
+.empty { text-align:center; padding:70px 0; font-family: var(--ui); }
+.empty-ic   { font-size:34px; margin-bottom:12px; }
+.empty-ttl  { font-size:15px; font-weight:600; color:var(--text); margin-bottom:5px; }
+.empty-desc { font-size:13px; color:var(--muted); }
+
+.err-notice {
+  background:#FFFBEB; border:1px solid #FDE68A;
+  border-radius:10px; padding:10px 15px;
+  font-size:11.5px; color:#92400E; margin-bottom:14px;
+  line-height:1.6; font-family: var(--ui);
+}
+
+/* ══════════════════════════════
+   MODAL OVERLAY
+══════════════════════════════ */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(17,24,39,.45);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 24px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s ease;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  width: 100%; max-width: 640px;
+  max-height: 82vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0,0,0,.18);
+  transform: translateY(16px) scale(.98);
+  transition: transform .22s ease;
+  overflow: hidden;
+}
+.overlay.open .modal { transform: translateY(0) scale(1); }
+
+.modal-head {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.modal-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.modal-badge-wrap { display: flex; align-items: center; gap: 8px; }
+.m-date { font-family: var(--ui); font-size: 11px; color: var(--light); }
+.modal-close {
+  width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--muted);
+  transition: background .15s, border-color .15s;
+  flex-shrink: 0;
+}
+.modal-close:hover { background: var(--bg); border-color: #D1D5DB; color: var(--text); }
+
+.modal-title {
+  font-family: var(--ui); font-size: 20px; font-weight: 700;
+  line-height: 1.38; letter-spacing: -.4px; color: var(--text);
+}
+
+.modal-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.modal-chip {
+  font-family: var(--ui); font-size: 10.5px; font-weight: 500;
+  padding: 2px 9px; border-radius: 20px;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+}
+
+.modal-body {
+  padding: 20px 24px; overflow-y: auto; flex: 1;
+}
+.modal-body::-webkit-scrollbar { width: 4px; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.modal-summary-lbl {
+  font-family: var(--ui); font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .7px;
+  color: var(--accent); margin-bottom: 10px;
+}
+.modal-text {
+  font-size: 14.5px; line-height: 1.82; color: var(--sub);
+  white-space: pre-wrap;
+}
+
+.modal-foot {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.modal-link {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--ui); font-size: 13px; font-weight: 600;
+  color: var(--white); background: var(--accent);
+  padding: 9px 18px; border-radius: 9px; text-decoration: none;
+  transition: opacity .15s;
+}
+.modal-link:hover { opacity: .85; }
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 16 16" fill="none">
+        <path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="8" cy="8" r="2" fill="#fff"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">Refined AI</div>
+      <div class="logo-sub">Hybrid News Edition</div>
+    </div>
+  </div>
+
+  <!-- Latest Update -->
+  <div class="update-wrap">
+    <button class="update-btn" id="updateBtn" onclick="doRefresh()">
+      <div class="update-top">
+        <div class="update-label">
+          <div class="u-dot" id="uDot"></div>
+          Latest Update
+        </div>
+        <div class="refresh-ico" id="rIco">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M13.5 2.5A6.5 6.5 0 1 1 7 1.5" stroke-linecap="round"/>
+            <path d="M13.5 2.5V6.5H9.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <span class="u-time-lbl">마지막 업데이트</span>
+      <span class="u-time-val" id="uTime">—</span>
+      <div class="u-msg" id="uMsg"></div>
+    </button>
+  </div>
+
+  <!-- Hot Topics -->
+  <div class="hot-wrap">
+    <div class="section-lbl">Hot Topics</div>
+    <div id="hotList"><div class="hot-empty">태그 분석 중...</div></div>
+    <button class="tag-clear" id="tagClear" style="display:none" onclick="clearTag()">✕ 태그 필터 해제</button>
+  </div>
+
+  <!-- AI Insight -->
+  <div class="insight-wrap">
+    <div class="insight-card">
+      <div class="ins-head">
+        <div class="ins-dot"></div>
+        <div class="ins-lbl">AI Daily Insight</div>
+      </div>
+      <div class="ins-q">"The shift from LLM scaling to efficient architecture is the defining trend. Expect more 'small-but-mighty' models."</div>
+      <div class="ins-auth">
+        <div class="ins-av">SO</div>
+        <div>
+          <div class="ins-name">Dr. Sarah Chen</div>
+          <div class="ins-role">AI Lead</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="search-wrap">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="6.5" cy="6.5" r="5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="제목 또는 내용으로 검색..." oninput="render()">
+    </div>
+    <div class="topbar-logo">AI News Refined</div>
+  </div>
+
+  <!-- FEED -->
+  <div class="content">
+    <div class="feed-hd">
+      <div class="feed-title">Today's Briefing</div>
+      <div class="feed-sub">High-legibility summaries synthesized from across the web.</div>
+    </div>
+
+    <!-- 카테고리 탭 -->
+    <div class="cat-bar">
+      <div class="cat-tab on" data-cat="all">전체</div>
+      <div class="cat-tab" data-cat="AI Service &amp; Tools">AI Service &amp; Tools</div>
+      <div class="cat-tab" data-cat="UX/UI Insights">UX/UI Insights</div>
+      <div class="cat-tab" data-cat="Future of Design">Future of Design</div>
+      <div class="cat-tab" data-cat="Hands-on">Hands-on</div>
+      <div class="cat-tab" data-cat="Industry News">Industry News</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="s-dot" id="sDot"></div>
+      <span id="sTxt">데이터 불러오는 중...</span>
+    </div>
+    <div id="notice"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <div class="modal-meta">
+        <div class="modal-badge-wrap">
+          <span class="c-badge" id="mBadge"></span>
+          <span class="m-date" id="mDate"></span>
+        </div>
+        <button class="modal-close" onclick="closeModal()" title="닫기">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 2l12 12M14 2L2 14" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-title" id="mTitle"></div>
+      <div class="modal-chips" id="mChips"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-summary-lbl">Summary</div>
+      <div class="modal-text" id="mText"></div>
+    </div>
+    <div class="modal-foot">
+      <a class="modal-link" id="mLink" href="#" target="_blank" rel="noopener">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9"/>
+          <path d="M10 2h4v4M14 2L7 9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        원문 읽기 (Original Post)
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   ✅ 설정
+══════════════════════════════════════════ */
+const SHEET_ID = '1ApX2wqk4tN_mjM8LfzjdxKMjinQXHD23FIZkIXeXP2I';
+const CSV_URL  = () => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0&t=${Date.now()}`;
+
+const COL = { TITLE:0, DESC:1, DATE:2, LINK:3, CAT:4, TAGS:5 };
+
+/* 더미 데이터 */
+const DUMMY = [
+  ['Figma AI 기능 대거 업데이트','Figma가 AI 기반 자동 레이아웃 조정, 콘텐츠 생성, 접근성 검사 기능을 대폭 강화했습니다.\n디자이너의 반복 작업을 줄이고 창의적 작업에 집중할 수 있도록 워크플로우가 개선되었습니다.\n특히 Auto Layout과 Variables 연동이 강화되어 디자인 시스템 관리가 한층 편리해졌습니다.','2024-06-01','https://figma.com','UX/UI Insights','Figma,디자인툴,AI디자인,UX,워크플로우'],
+  ['Claude API로 만드는 AI 글쓰기 어시스턴트','Anthropic Claude API를 활용해 실시간 글쓰기 피드백과 스타일 교정 기능을 구현하는 방법을 단계별로 소개합니다.\n초보자도 따라할 수 있도록 코드 예제와 함께 설명합니다.\n스트리밍 응답 처리와 프롬프트 엔지니어링 팁도 포함되어 있습니다.','2024-05-28','https://anthropic.com','Hands-on','Claude,API,글쓰기,튜토리얼,AI'],
+  ['2025 UX 트렌드: AI와 인간의 협업 설계','AI가 일상화된 시대, UX 디자이너의 역할은 어떻게 변화할까요?\n인간 중심 AI 인터페이스 설계 원칙과 실제 사례를 통해 미래 UX의 방향성을 탐색합니다.\n음성 UI, 멀티모달 인터랙션, 신뢰 설계 원칙이 핵심 키워드로 떠오르고 있습니다.','2024-05-25','https://uxdesign.cc','Future of Design','UX트렌드,AI인터페이스,미래디자인,UX,음성UI'],
+  ['Notion AI 2.0 출시 — 생산성 도구의 새 기준','Notion이 AI 기능을 전면 개편한 Notion AI 2.0을 출시했습니다.\n문서 요약, 자동 데이터베이스 생성, 맞춤형 워크플로우 제안 기능이 추가되어 팀 생산성을 한층 높였습니다.\n특히 Slack, Jira와의 네이티브 연동이 강화되어 올인원 업무 허브로 자리매김하고 있습니다.','2024-05-20','https://notion.so','AI Service & Tools','Notion,생산성,협업툴,AI,워크플로우'],
+  ['삼성 MX사업부, AI 디자인 시스템 공개','삼성전자 MX사업부가 자체 AI 기반 디자인 시스템 Galaxy Design을 외부에 공개했습니다.\n컴포넌트 자동 생성과 다크모드 최적화 기능이 핵심이며, 접근성 가이드라인도 대폭 업데이트되었습니다.\n오픈소스로 공개된 일부 컴포넌트는 GitHub에서 확인 가능합니다.','2024-05-15','https://samsung.com','Industry News','삼성,디자인시스템,모바일UI,AI,오픈소스'],
+];
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let rows     = [];
+let activeCat = 'all';
+let activeTag = null;
+
+/* ══════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════ */
+function esc(s) {
+  return String(s||'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d)) return s;
+  const diff = (Date.now()-d)/1000;
+  if (diff<3600)    return `${Math.floor(diff/60)}분 전`;
+  if (diff<86400)   return `${Math.floor(diff/3600)}시간 전`;
+  if (diff<172800)  return '1일 전';
+  if (diff<2592000) return `${Math.floor(diff/86400)}일 전`;
+  return d.toLocaleDateString('ko-KR',{month:'short',day:'numeric'});
+}
+function fmtFull(d) {
+  if (!d) return '—';
+  return d.toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+    .replace(/\. /g,'.').replace(/\.$/, '');
+}
+function parseTags(s) {
+  return (s||'').split(',').map(t=>t.trim()).filter(Boolean);
+}
+function badgeClass(cat) {
+  const c=(cat||'').toLowerCase();
+  if(c.includes('service')||c.includes('tool')) return 'c-svc';
+  if(c.includes('ux')||c.includes('ui'))        return 'c-ux';
+  if(c.includes('future'))                       return 'c-fut';
+  if(c.includes('hands'))                        return 'c-hnd';
+  if(c.includes('industry'))                     return 'c-ind';
+  return '';
+}
+
+/* ══════════════════════════════════════════
+   SKELETON
+══════════════════════════════════════════ */
+function showSkeleton() {
+  document.getElementById('cards').innerHTML = [1,2,3,4].map(()=>`
+    <div class="sk-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+        <div class="sk" style="height:18px;width:100px;border-radius:20px"></div>
+        <div class="sk" style="height:10px;width:60px"></div>
+      </div>
+      <div class="sk" style="height:22px;width:72%;margin-bottom:6px"></div>
+      <div class="sk" style="height:22px;width:52%;margin-bottom:14px"></div>
+      <div style="display:flex;gap:5px;margin-bottom:14px">
+        ${[60,48,72].map(w=>`<div class="sk" style="height:20px;width:${w}px;border-radius:20px"></div>`).join('')}
+      </div>
+      <div class="sk" style="height:12px;margin-bottom:7px"></div>
+      <div class="sk" style="height:12px;width:80%;margin-bottom:7px"></div>
+      <div class="sk" style="height:12px;width:60%"></div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   CARD BUILD
+══════════════════════════════════════════ */
+function buildCard(row, idx, animIdx) {
+  const title = row[COL.TITLE]||'제목 없음';
+  const desc  = row[COL.DESC] ||'';
+  const date  = row[COL.DATE] ||'';
+  const cat   = row[COL.CAT]  ||'';
+  const tags  = parseTags(row[COL.TAGS]).slice(0,5);
+
+  const chips = tags.map(t=>`<span class="c-chip">#${esc(t)}</span>`).join('');
+
+  return `<div class="card" style="animation-delay:${animIdx*50}ms" onclick="openModal(${idx})">
+    <div class="card-top">
+      <span class="c-badge ${badgeClass(cat)}">${esc(cat)||'General'}</span>
+      <span class="c-date">${esc(fmtDate(date))}</span>
+    </div>
+    <div class="c-title">${esc(title)}</div>
+    ${chips?`<div class="c-chips">${chips}</div>`:''}
+    <div class="c-desc">${esc(desc)}</div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function render() {
+  const q = (document.getElementById('searchInput').value||'').trim().toLowerCase();
+  let filtered = rows;
+  if (activeCat!=='all') filtered = filtered.filter(r=>(r[COL.CAT]||'').trim()===activeCat);
+  if (activeTag)         filtered = filtered.filter(r=>parseTags(r[COL.TAGS]).includes(activeTag));
+  if (q) filtered = filtered.filter(r=>
+    (r[COL.TITLE]||'').toLowerCase().includes(q)||
+    (r[COL.DESC] ||'').toLowerCase().includes(q)
+  );
+
+  // 작성일(C열) 기준 최신순 정렬
+  filtered = [...filtered].sort((a, b) => new Date(b[COL.DATE]||0) - new Date(a[COL.DATE]||0));
+
+  const el = document.getElementById('cards');
+  if (!filtered.length) {
+    el.innerHTML=`<div class="empty">
+      <div class="empty-ic">🔍</div>
+      <div class="empty-ttl">검색 결과가 없습니다</div>
+      <div class="empty-desc">${q?`'${esc(q)}'에 해당하는 콘텐츠를 찾을 수 없어요.`:'선택한 조건에 해당하는 콘텐츠가 없어요.'}</div>
+    </div>`;
+    return;
+  }
+  // 원본 인덱스를 유지해서 모달에서 row 참조
+  el.innerHTML = filtered.map((row,i)=>{
+    const origIdx = rows.indexOf(row);
+    return buildCard(row, origIdx, i);
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   CATEGORY TABS
+══════════════════════════════════════════ */
+document.querySelectorAll('.cat-tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.cat-tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    activeCat = t.dataset.cat;
+    render();
+  });
+});
+
+/* ══════════════════════════════════════════
+   HOT TOPICS
+══════════════════════════════════════════ */
+function buildHot() {
+  const freq={};
+  rows.forEach(r=>parseTags(r[COL.TAGS]).forEach(t=>{freq[t]=(freq[t]||0)+1;}));
+  const top5=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const el=document.getElementById('hotList');
+  if(!top5.length){el.innerHTML='<div class="hot-empty">태그 없음</div>';return;}
+  el.innerHTML=top5.map(([tag,cnt])=>`
+    <div class="hot-item ${activeTag===tag?'on':''}" onclick="selectTag('${esc(tag)}')">
+      <div class="hot-left"><span class="hot-hash">#</span><span class="hot-name">${esc(tag)}</span></div>
+      <span class="hot-cnt">${cnt}</span>
+    </div>`).join('');
+}
+function selectTag(tag) {
+  activeTag=(activeTag===tag)?null:tag;
+  document.getElementById('tagClear').style.display=activeTag?'block':'none';
+  buildHot(); render();
+}
+function clearTag() {
+  activeTag=null;
+  document.getElementById('tagClear').style.display='none';
+  buildHot(); render();
+}
+
+/* ══════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════ */
+function openModal(idx) {
+  const row   = rows[idx];
+  const title = row[COL.TITLE]||'제목 없음';
+  const desc  = row[COL.DESC] ||'';
+  const date  = row[COL.DATE] ||'';
+  const link  = row[COL.LINK] ||'#';
+  const cat   = row[COL.CAT]  ||'';
+  const tags  = parseTags(row[COL.TAGS]);
+
+  document.getElementById('mBadge').textContent = cat||'General';
+  document.getElementById('mBadge').className   = `c-badge ${badgeClass(cat)}`;
+  document.getElementById('mDate').textContent  = fmtDate(date);
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mText').textContent  = desc;
+  document.getElementById('mLink').href         = link||'#';
+  document.getElementById('mChips').innerHTML   = tags.map(t=>`<span class="modal-chip">#${esc(t)}</span>`).join('');
+
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function overlayClick(e) {
+  if (e.target===document.getElementById('overlay')) closeModal();
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+/* ══════════════════════════════════════════
+   STATUS
+══════════════════════════════════════════ */
+function setStatus(msg, state) {
+  document.getElementById('sTxt').textContent = msg;
+  document.getElementById('sDot').className   = 's-dot '+(state||'');
+}
+function setTime(d) {
+  document.getElementById('uTime').textContent = d ? fmtFull(d) : '—';
+}
+function setUMsg(msg) {
+  document.getElementById('uMsg').textContent = msg;
+}
+
+/* ══════════════════════════════════════════
+   CSV LOAD
+══════════════════════════════════════════ */
+async function loadCSV() {
+  const res = await fetch(CSV_URL(), {cache:'no-store'});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const csv = await res.text();
+  return new Promise((ok, fail) => {
+    Papa.parse(csv, {
+      skipEmptyLines: true,
+      complete(r) {
+        let data = r.data;
+        if (data.length) {
+          const isHdr = data[0].some(v=>
+            ['제목','title','요약','summary','카테고리','category','태그','tag','tags']
+            .includes((v||'').toLowerCase().trim()));
+          if (isHdr) data = data.slice(1);
+        }
+        data = data.filter(row=>row.some(v=>v&&v.trim()));
+        if (!data.length) fail(new Error('시트에 데이터가 없습니다'));
+        else ok(data);
+      },
+      error(e) { fail(new Error('파싱 실패: '+e.message)); }
+    });
+  });
+}
+
+/* ══════════════════════════════════════════
+   REFRESH (페이지 새로고침)
+══════════════════════════════════════════ */
+function doRefresh() {
+  const btn = document.getElementById('updateBtn');
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  document.getElementById('uDot').classList.add('spin');
+  setUMsg('새로고침 중...');
+  setTimeout(()=>{ window.location.reload(); }, 400);
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+async function init() {
+  showSkeleton();
+  setStatus('데이터 불러오는 중...','');
+  try {
+    rows = await loadCSV();
+    render(); buildHot();
+    setTime(new Date());
+    setUMsg('');
+    document.getElementById('notice').innerHTML='';
+    setStatus(`${rows.length}개 아티클 · 연동 완료 ✓`,'idle');
+  } catch(e) {
+    rows = DUMMY;
+    render(); buildHot();
+    setTime(new Date());
+    setUMsg('');
+    document.getElementById('notice').innerHTML=
+      `<div class="err-notice">⚠ 구글 시트 연결 실패 — 미리보기 데이터 표시 중. GitHub Pages 배포 후 실제 데이터가 로드됩니다.</div>`;
+    setStatus(`미리보기 데이터 · ${DUMMY.length}개`,'warn');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
